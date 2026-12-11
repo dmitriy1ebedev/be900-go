@@ -1,0 +1,10 @@
+# Local build output
+/readonly
+/dist/
+*.test
+*.out
+
+# Never commit router credentials, backups or captures.
+*.bin
+*.log
+.env
