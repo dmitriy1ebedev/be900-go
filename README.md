@@ -1,127 +1,41 @@
-<div align="center">
-
 # be900-go
 
-Go client for the TP-Link Archer BE900 (SG firmware) LuCI protocol
+[Русский](README.ru.md) · **English**
 
-**English** · [Русский](README.ru.md)
+[![CI](https://github.com/dmitriy1ebedev/be900-go/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/dmitriy1ebedev/be900-go/actions/workflows/ci.yml) [![Go reference](https://pkg.go.dev/badge/github.com/dmitriy1ebedev/be900-go.svg)](https://pkg.go.dev/github.com/dmitriy1ebedev/be900-go) [MIT license](LICENSE)
 
-[![Go Reference](https://pkg.go.dev/badge/github.com/dmitriy1ebedev/be900-go.svg)](https://pkg.go.dev/github.com/dmitriy1ebedev/be900-go)
-[![CI](https://github.com/dmitriy1ebedev/be900-go/actions/workflows/ci.yml/badge.svg)](https://github.com/dmitriy1ebedev/be900-go/actions/workflows/ci.yml)
-[![Go Report Card](https://goreportcard.com/badge/github.com/dmitriy1ebedev/be900-go)](https://goreportcard.com/report/github.com/dmitriy1ebedev/be900-go)
-[![Go version](https://img.shields.io/github/go-mod/go-version/dmitriy1ebedev/be900-go)](go.mod)
-[![Tag](https://img.shields.io/github/v/tag/dmitriy1ebedev/be900-go)](https://github.com/dmitriy1ebedev/be900-go/tags)
-[![License](https://img.shields.io/github/license/dmitriy1ebedev/be900-go)](LICENSE)
-![Firmware](https://img.shields.io/badge/firmware-1.3.2%20Build%2020261119%20(SG)-blue)
+A Go library for reading data from a TP-Link Archer BE900 on your local network. Use it to see which devices are connected, check the router's internet and Wi-Fi status, or inspect its system log from a script or a Go application.
 
-</div>
+## Will it work with my router?
 
-Encrypted login, signed requests, response decoding and typed reads for status, clients, Wi-Fi forms and the router system log.
+Tested on **Archer BE900 v2**, firmware **1.3.2 Build 20261119 (SG)**. Other hardware revisions, regions and firmware builds are not verified. See the [compatibility notes](COMPATIBILITY.md).
 
-This module is the protocol half of the BE900 bridge used by Lane. It knows nothing about the host: credentials at rest, session locking, snapshots, plans, transactions and rollback stay in the embedding application.
+You need Go 1.24 or newer, the address of the router's web interface, and its administrator password. **A login can end an existing browser session on the router.** Run the example when no one is using the admin page.
 
-## Contents
+## Try it without changing settings
 
-- [Verified firmware](#verified-firmware)
-- [Install](#install)
-- [Read-only example](#read-only-example)
-- [Writes](#writes)
-- [Session guard](#session-guard)
-- [Masking](#masking)
-- [Test helper](#test-helper)
-- [Security](#security)
-- [Changelog](#changelog)
-- [License](#license)
+Clone this repository and run the [read-only example](examples/readonly). In Bash, enter the full address you normally open in your browser, including `http://` or `https://`. The password prompt does not echo your input.
 
-## Verified firmware
+```bash
+git clone https://github.com/dmitriy1ebedev/be900-go.git
+cd be900-go
+read -r -p "Router URL: " BE900_HOST
+read -rs -p "Router admin password: " BE900_PASSWORD
+printf '\n'
+BE900_HOST="$BE900_HOST" BE900_PASSWORD="$BE900_PASSWORD" go run ./examples/readonly
+unset BE900_PASSWORD
+```
 
-Only Archer BE900 **v2**, **1.3.2 Build 20261119** (SG) is verified. See [COMPATIBILITY.md](COMPATIBILITY.md); other models and firmware builds are not declared compatible.
+The example prints JSON with four sections: router status, connected clients, Wi-Fi settings, and internet and system-log details. It does not change settings or download a backup. It uses `admin` by default; set `BE900_USER` if yours differs.
 
-## Install
+## Use it in your Go project
 
 ```bash
 go get github.com/dmitriy1ebedev/be900-go@v0.1.0
 ```
 
-## Read-only example
+The [Go API reference](https://pkg.go.dev/github.com/dmitriy1ebedev/be900-go) covers login, logout and the data methods. The library handles the router protocol, including login encryption and request signing. For tests without a physical router, use the [`be900test` simulator](be900test).
 
-```go
-client, err := be900.New(be900.Credentials{
-	Host:     "http://10.0.0.1",
-	Username: "admin", // optional, defaults to admin
-	Password: os.Getenv("BE900_PASSWORD"),
-})
-if err != nil {
-	return err
-}
-if err := client.Login(ctx); err != nil {
-	return err
-}
-defer client.Logout(context.Background()) // a login evicts the router web UI
+Writes and restoring a backup are disabled by default. If your application deliberately enables them, it must handle authorization, backups, verification and rollback itself. Some fields are masked, but output can still contain private network details. Review it before sharing.
 
-status, err := client.Status(ctx)    // admin/status?form=all, masked
-clients, err := client.Clients(ctx)  // joined, sorted by MAC
-wifi, err := client.WiFi(ctx)        // masked multi-band forms
-log, err := client.Evidence(ctx, 50) // internet state + system log
-```
-
-A complete program is in [examples/readonly](examples/readonly).
-
-## Writes
-
-The write gate allows read operations (`operation=read|load|loadDevice`) and the native backup availability check without arming writes. Other form operations are refused with `BE900 production writes disabled` until the caller arms the session:
-
-```go
-client.EnableWrites()
-_, err := client.Request(ctx, be900.Forms["2g"].Path, url.Values{
-	"operation": {"write"},
-	"channel":   {"11"},
-})
-```
-
-> [!WARNING]
-> `EnableWrites` is a policy gate, not a transaction. A caller that writes must present the change to its owner first, take a native backup, verify the readback, and roll back on failure. Lane implements that chain; this module only supplies the protocol.
-
-Login is never retried: a failed login is reported once, because repeated attempts evict the owner's browser session and can lock the admin UI.
-
-## Session guard
-
-A router allows one admin session. Production callers pass a `Guard` so two processes cannot log in at once:
-
-```go
-type Guard interface {
-	Lock() error
-	Unlock()
-}
-
-client, _ := be900.New(creds, be900.WithGuard(myFlockGuard))
-```
-
-The guard is held from `Login` until `Logout`, and released if login fails. Without a guard the module allows parallel sessions; do not do that on a shared host.
-
-## Masking
-
-`Status`, `WiFi` and `Evidence` mask values whose key contains `psk`, `wpa_key`, `wep_key`, `password`, `secret`, `token`, `cookie` or `private_key`. `Read` and `Request` return raw payloads for callers that need digests; mask before showing them to a person.
-
-## Test helper
-
-`be900test` is a faithful test double: it performs the real key exchange, signature and encryption checks and serves synthetic data.
-
-```go
-server := be900test.New(t)
-client, _ := be900.New(be900.Credentials{Host: server.URL, Password: be900test.Password})
-```
-
-## Security
-
-To report a vulnerability, see [SECURITY.md](SECURITY.md).
-
-## Changelog
-
-See [CHANGELOG.md](CHANGELOG.md).
-
-## License
-
-[MIT](LICENSE)
-
-This project is independent and is not affiliated with or endorsed by TP-Link. "TP-Link" and "Archer" are trademarks of their respective owners.
+[Changelog](CHANGELOG.md) · [Security and vulnerability reporting](SECURITY.md)
