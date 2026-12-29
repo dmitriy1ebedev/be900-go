@@ -4,7 +4,7 @@ Verified on one real device only:
 
 | Model | Hardware | Firmware | Verified |
 | --- | --- | --- | --- |
-| TP-Link Archer BE900 | v2 | 1.3.2 Build 20261119 (SG) | read: login, status, clients, Wi-Fi forms, system log, native backup; write: confirmed native transaction through Lane |
+| TP-Link Archer BE900 | v2 | 1.3.2 Build 20261119 (SG) | read: login, status, clients, Wi-Fi forms, system log, native backup; write: confirmed native transaction through Lane; DHCP address reservations: list/insert/remove live-probed 2026-12-29 (remove requires a render-local key plus the row index; index alone returns HTTP 500) |
 
 Nothing else is declared compatible. A different model, hardware revision or
 firmware build may use another login scheme, form layout or signature rule;

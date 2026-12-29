@@ -21,6 +21,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"net/url"
+	"strconv"
 	"strings"
 	"testing"
 
@@ -320,10 +321,19 @@ func (s *Server) handleTables(w http.ResponseWriter, form string, values url.Val
 		rows = append(rows, map[string]any{"mac": values.Get("mac")})
 	case "remove":
 		next := []any{}
-		for _, r := range rows {
+		for i, r := range rows {
 			row := r.(map[string]any)
-			if (form == "reservation" && fmt.Sprint(row["key"]) == values.Get("key")) ||
-				(form == "isolated_list" && fmt.Sprint(row["mac"]) == values.Get("mac")) {
+			if form == "reservation" {
+				// The web UI sends key plus index; accept either so tests can
+				// exercise both targeting styles.
+				if values.Get("key") != "" && fmt.Sprint(row["key"]) == values.Get("key") {
+					continue
+				}
+				if idx, err := strconv.Atoi(values.Get("index")); err == nil && idx == i {
+					continue
+				}
+			}
+			if form == "isolated_list" && fmt.Sprint(row["mac"]) == values.Get("mac") {
 				continue
 			}
 			next = append(next, row)

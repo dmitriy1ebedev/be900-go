@@ -14,6 +14,11 @@ Until v1.0.0 the public API may change between minor versions.
   only a DNS SAN (`tplinkwifi.net`): the answer must be exclusively
   private/loopback and every dial is re-resolved and pinned to validated
   private addresses (`pinnedPrivateDial`), preserving the SSRF boundary.
+- Typed DHCP address-reservation API: `DHCPReservations`,
+  `AddDHCPReservation` (normalized MAC/IP/hostname validation, insert at
+  position 0) and `RemoveDHCPReservation` (render-local key plus row index,
+  as the firmware requires). Live-probed on the reference router
+  2026-12-29; `be900test` accepts index-based reservation removal.
 - `origin_test.go` covering IP literals, hostname answers (private, mixed,
   public, unresolvable, unspecified AAAA) and the dial pinning refusal.
 - Russian README (`README.ru.md`) with a language switcher.
