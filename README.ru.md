@@ -4,7 +4,7 @@
 
 [![Версия](https://img.shields.io/github/v/tag/dmitriy1ebedev/be900-go?sort=semver&label=version)](https://github.com/dmitriy1ebedev/be900-go/tags) [![CI](https://github.com/dmitriy1ebedev/be900-go/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/dmitriy1ebedev/be900-go/actions/workflows/ci.yml) [![Лицензия MIT](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
 
-[![Go 1.24+](https://img.shields.io/badge/Go-1.24%2B-00ADD8)](go.mod) [![Справка Go API](https://pkg.go.dev/badge/github.com/dmitriy1ebedev/be900-go.svg)](https://pkg.go.dev/github.com/dmitriy1ebedev/be900-go)
+[![Go 1.27+](https://img.shields.io/badge/Go-1.27%2B-00ADD8)](go.mod) [![Справка Go API](https://pkg.go.dev/badge/github.com/dmitriy1ebedev/be900-go.svg)](https://pkg.go.dev/github.com/dmitriy1ebedev/be900-go)
 
 Библиотека Go для **TP-Link Archer BE900**. Читает список подключённых устройств, настройки Wi-Fi, состояние интернета и системный журнал через локальный веб-интерфейс роутера. Готовый пример подходит для быстрой диагностики, а библиотеку можно встроить в свой сервис или утилиту.
 
@@ -12,7 +12,7 @@
 
 Проверено на **Archer BE900 v2** с прошивкой **1.3.2 Build 20261119 (SG)**. Другие аппаратные ревизии, регионы и сборки прошивки не проверены. Подробнее в [заметках о совместимости](COMPATIBILITY.md).
 
-Понадобятся **Go 1.24+**, доступ к локальному адресу роутера и пароль администратора. **Вход из программы может завершить открытую сессию в браузере.** Запускайте пример, когда никто не работает в настройках роутера.
+Понадобятся **Go 1.27+**, доступ к локальному адресу роутера и пароль администратора. **Вход из программы может завершить открытую сессию в браузере.** Запускайте пример, когда никто не работает в настройках роутера.
 
 ## Быстрый старт: диагностика без записи
 

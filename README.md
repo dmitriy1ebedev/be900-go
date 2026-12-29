@@ -4,7 +4,7 @@
 
 [![Version](https://img.shields.io/github/v/tag/dmitriy1ebedev/be900-go?sort=semver&label=version)](https://github.com/dmitriy1ebedev/be900-go/tags) [![CI](https://github.com/dmitriy1ebedev/be900-go/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/dmitriy1ebedev/be900-go/actions/workflows/ci.yml) [![MIT license](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
 
-[![Go 1.24+](https://img.shields.io/badge/Go-1.24%2B-00ADD8)](go.mod) [![Go API reference](https://pkg.go.dev/badge/github.com/dmitriy1ebedev/be900-go.svg)](https://pkg.go.dev/github.com/dmitriy1ebedev/be900-go)
+[![Go 1.27+](https://img.shields.io/badge/Go-1.27%2B-00ADD8)](go.mod) [![Go API reference](https://pkg.go.dev/badge/github.com/dmitriy1ebedev/be900-go.svg)](https://pkg.go.dev/github.com/dmitriy1ebedev/be900-go)
 
 A Go library for the **TP-Link Archer BE900**. Read connected clients, Wi-Fi settings, internet status, and the system log from the router's local web interface. Use the included example for a quick snapshot, or import the library into a service or tool of your own.
 
@@ -12,7 +12,7 @@ A Go library for the **TP-Link Archer BE900**. Read connected clients, Wi-Fi set
 
 Verified on **Archer BE900 v2** with firmware **1.3.2 Build 20261119 (SG)**. Other hardware revisions, regions, and firmware builds are not verified. Check [compatibility](COMPATIBILITY.md) before relying on it.
 
-The example needs **Go 1.24+**, access to the router's local web address, and the router administrator password. **Logging in can end an existing browser session.** Run it when no one is using the router admin page.
+The example needs **Go 1.27+**, access to the router's local web address, and the router administrator password. **Logging in can end an existing browser session.** Run it when no one is using the router admin page.
 
 ## Quick start: read-only snapshot
 
