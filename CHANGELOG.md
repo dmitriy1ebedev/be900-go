@@ -6,7 +6,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 Until v1.0.0 the public API may change between minor versions.
 
-## [Unreleased]
+## [0.2.0] - 2026-12-29
 
 ### Added
 
@@ -59,5 +59,6 @@ First public release.
 
 - TP-Link Archer BE900 v2, firmware 1.3.2 Build 20261119 (SG).
 
-[Unreleased]: https://github.com/dmitriy1ebedev/be900-go/compare/v0.1.0...HEAD
+[Unreleased]: https://github.com/dmitriy1ebedev/be900-go/compare/v0.2.0...HEAD
+[0.2.0]: https://github.com/dmitriy1ebedev/be900-go/releases/tag/v0.2.0
 [0.1.0]: https://github.com/dmitriy1ebedev/be900-go/releases/tag/v0.1.0
