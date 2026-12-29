@@ -2,6 +2,9 @@
 // status, clients, Wi-Fi forms and the router system log. It never arms
 // writes and never stores credentials.
 //
+// The router certificate (validity > 825 days) is accepted on macOS only
+// through the on-disk SSL_CERT_FILE override; see COMPATIBILITY.md.
+//
 //	BE900_HOST=http://10.0.0.1 \
 //	BE900_USER=admin \
 //	BE900_PASSWORD=... \

@@ -29,6 +29,7 @@ import (
 	"fmt"
 	"io"
 	"math/big"
+	"net"
 	"net/http"
 	"net/http/cookiejar"
 	"net/url"
@@ -95,9 +96,15 @@ func New(c Credentials, opts ...Option) (*Router, error) {
 		c.Username = "admin"
 	}
 	jar, _ := cookiejar.New(nil)
+	transport := &http.Transport{Proxy: nil}
+	if u, err := url.Parse(strings.TrimRight(c.Host, "/")); err == nil && net.ParseIP(u.Hostname()) == nil {
+		// Hostname origin: pin every dial to freshly validated private
+		// addresses so DNS cannot redirect the session mid-flight.
+		transport.DialContext = pinnedPrivateDial
+	}
 	r := &Router{host: strings.TrimRight(c.Host, "/"), username: c.Username, password: c.Password,
 		Settle: 2 * time.Minute, SettleStep: 5 * time.Second,
-		http: &http.Client{Jar: jar, Transport: &http.Transport{Proxy: nil}, Timeout: 10 * time.Second,
+		http: &http.Client{Jar: jar, Transport: transport, Timeout: 10 * time.Second,
 			CheckRedirect: func(*http.Request, []*http.Request) error { return errors.New("router redirect refused") }}}
 	for _, opt := range opts {
 		opt(r)
@@ -107,6 +114,43 @@ func New(c Credentials, opts ...Option) (*Router, error) {
 
 // Host is the normalized origin, without a trailing slash.
 func (r *Router) Host() string { return r.host }
+
+// errNonPrivateDial marks a dial refused because the origin hostname no
+// longer resolves only to private or loopback addresses.
+var errNonPrivateDial = errors.New("BE900 dial refused: origin does not resolve to private addresses")
+
+// pinnedPrivateDial resolves host at dial time and connects only to private
+// or loopback addresses, so a DNS answer that changed after VerifyOrigin
+// cannot redirect the session to a public host.
+func pinnedPrivateDial(ctx context.Context, network, addr string) (net.Conn, error) {
+	host, port, err := net.SplitHostPort(addr)
+	if err != nil {
+		return nil, err
+	}
+	ips, err := lookupHost(ctx, host)
+	if err != nil {
+		return nil, err
+	}
+	if !privateOnly(ips) {
+		return nil, errNonPrivateDial
+	}
+	d := net.Dialer{}
+	var lastErr error
+	for _, ip := range ips {
+		if ip.IsUnspecified() {
+			continue
+		}
+		conn, err := d.DialContext(ctx, network, net.JoinHostPort(ip.String(), port))
+		if err == nil {
+			return conn, nil
+		}
+		lastErr = err
+	}
+	if lastErr == nil {
+		lastErr = errNonPrivateDial
+	}
+	return nil, lastErr
+}
 
 func (r *Router) post(ctx context.Context, endpoint, body, contentType string) ([]byte, error) {
 	req, err := http.NewRequestWithContext(ctx, "POST", r.host+"/cgi-bin/luci/;stok="+r.stok+"/"+endpoint, strings.NewReader(body))
@@ -118,7 +162,7 @@ func (r *Router) post(ctx context.Context, endpoint, body, contentType string) (
 	req.Header.Set("Origin", r.host)
 	resp, err := r.http.Do(req)
 	if err != nil {
-		return nil, errors.New("BE900 request failed (no automatic retry)")
+		return nil, fmt.Errorf("BE900 request failed (no automatic retry): %w", err)
 	}
 	defer resp.Body.Close()
 	if resp.StatusCode != 200 {

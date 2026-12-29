@@ -10,12 +10,27 @@ Until v1.0.0 the public API may change between minor versions.
 
 ### Added
 
+- Hostname origins in `VerifyOrigin` for routers whose certificate carries
+  only a DNS SAN (`tplinkwifi.net`): the answer must be exclusively
+  private/loopback and every dial is re-resolved and pinned to validated
+  private addresses (`pinnedPrivateDial`), preserving the SSRF boundary.
+- `origin_test.go` covering IP literals, hostname answers (private, mixed,
+  public, unresolvable, unspecified AAAA) and the dial pinning refusal.
 - Russian README (`README.ru.md`) with a language switcher.
 - Status badges in the README.
 - Keep a Changelog structure for this file.
 
+### Changed
+
+- Module language version raised to `go 1.27` (CI container `golang:1.27-trixie`).
+  On macOS this makes the `SSL_CERT_FILE` override bypass the platform
+  certificate policy, which rejects the BE900's long-lived router
+  certificate; see COMPATIBILITY.md.
+
 ### Fixed
 
+- `post()` now wraps the underlying transport error instead of returning an
+  opaque message, so TLS/DNS failures are diagnosable.
 - CI build checks no longer require VCS metadata from the container checkout.
 - Roadmap phases and item IDs are recognized by MCPshka.
 

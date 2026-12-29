@@ -8,6 +8,7 @@ import (
 	"net"
 	"net/url"
 	"sort"
+	"time"
 )
 
 // Form names one BE900 web form endpoint and the operation used to read it.
@@ -313,17 +314,63 @@ func (r *Router) Evidence(ctx context.Context, maxLog int) (map[string]any, erro
 	return out, nil
 }
 
-// VerifyOrigin reports whether a URL is an acceptable BE900 origin, allowing
-// only http(s) on a private or loopback IP and no path, query or user info.
+// lookupHost resolves a hostname to IP addresses. Tests replace it.
+var lookupHost = func(ctx context.Context, host string) ([]net.IP, error) {
+	addrs, err := net.DefaultResolver.LookupNetIP(ctx, "ip", host)
+	if err != nil {
+		return nil, err
+	}
+	out := make([]net.IP, 0, len(addrs))
+	for _, a := range addrs {
+		out = append(out, net.IP(a.AsSlice()))
+	}
+	return out, nil
+}
+
+// privateOnly reports whether a non-empty address list contains only private
+// or loopback addresses. Unspecified answers (""/::) are ignored: some router
+// firmwares emit them and they are never valid dial targets.
+func privateOnly(ips []net.IP) bool {
+	seen := false
+	for _, ip := range ips {
+		if ip.IsUnspecified() {
+			continue
+		}
+		seen = true
+		if !ip.IsPrivate() && !ip.IsLoopback() {
+			return false
+		}
+	}
+	return seen
+}
+
+// VerifyOrigin reports whether a URL is an acceptable BE900 origin: http(s),
+// no path, query or user info, and a host that is either a private/loopback
+// IP or a hostname whose current DNS answer is exclusively private/loopback.
+// New pins the dial to freshly validated private addresses, so the hostname
+// form keeps the same SSRF boundary as the IP form. Hostname origins exist
+// because some router certificates carry only a DNS SAN (tplinkwifi.net).
 func VerifyOrigin(raw string) error {
 	u, err := url.Parse(raw)
 	if err != nil || (u.Scheme != "http" && u.Scheme != "https") || u.User != nil ||
 		u.RawQuery != "" || u.Fragment != "" || u.Path != "" && u.Path != "/" {
 		return fmt.Errorf("invalid BE900 origin")
 	}
-	ip := net.ParseIP(u.Hostname())
-	if ip == nil || !ip.IsPrivate() && !ip.IsLoopback() {
-		return fmt.Errorf("BE900 requires a private IP origin")
+	host := u.Hostname()
+	if ip := net.ParseIP(host); ip != nil {
+		if !ip.IsPrivate() && !ip.IsLoopback() {
+			return fmt.Errorf("BE900 requires a private IP origin")
+		}
+		return nil
+	}
+	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+	defer cancel()
+	ips, err := lookupHost(ctx, host)
+	if err != nil {
+		return fmt.Errorf("BE900 origin hostname does not resolve: %w", err)
+	}
+	if !privateOnly(ips) {
+		return fmt.Errorf("BE900 origin hostname must resolve only to private or loopback addresses")
 	}
 	return nil
 }

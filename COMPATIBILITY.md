@@ -18,3 +18,23 @@ real MAC addresses, SSIDs, public IP addresses or router backups.
 The test fixture in `testdata/` is synthetic: TEST-NET addresses
 (`192.0.2.0/24`), locally administered MAC addresses and `fixture` names. It
 documents response shapes, not version support.
+
+## Origin forms and TLS on macOS
+
+`VerifyOrigin` accepts two origin forms:
+
+- a private/loopback **IP literal** (classic form);
+- a **hostname** whose DNS answer is exclusively private/loopback (required
+  when the router certificate carries only a DNS SAN, e.g. `tplinkwifi.net`).
+  Every dial is re-resolved and pinned to validated private addresses, so the
+  hostname form keeps the same SSRF boundary as the IP form.
+
+On macOS the BE900 certificate (validity well over 825 days) is rejected by
+the platform verifier (`x509: "…" certificate is not standards compliant`).
+Point `SSL_CERT_FILE` at a pinned copy of the router certificate to use the
+on-disk pool instead; since Go 1.27 (this module declares `go 1.27`) that
+override also bypasses the platform policy. Binaries built from an older
+language version keep the platform policy and need
+`GODEBUG=x509sslcertoverrideplatform=1` plus the same `SSL_CERT_FILE`.
+Treat the pinned certificate as host state: refresh it if the router is
+reset or reinstalled, and never ship it in a public repository.

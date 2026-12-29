@@ -11,7 +11,7 @@ permissions:
 jobs:
   test:
     runs-on: ubuntu-latest
-    container: golang:1.24-trixie
+    container: golang:1.27-trixie
     steps:
       - uses: actions/checkout@v4
         with:
